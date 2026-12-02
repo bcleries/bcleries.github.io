@@ -524,7 +524,7 @@ netstat -ano</code></pre>
                 </figure>
 
                 <div class="actividad">
-                    <h3>Actividad propuesta</h3>
+                    <h3>Actividad propuesta 4.1</h3>
                     <p>Realiza la configuración de un servidor FTP sobre el sistema operativo Windows Server para permitir
 accesos a los recursos en una empresa conforme a los siguientes requisitos:</p>
                     <p>Existen tres grupos diferenciados de usuarios: Personal de recursos humanos, Agentes comerciales
@@ -559,6 +559,8 @@ sudo mkdir -p /EJEMPLO_LOCAL
 sudo chown adminftp:informaticos /EJEMPLO_LOCAL
 sudo chmod 2775 /EJEMPLO_LOCAL</code></pre>
                 <p>Adaptación del ejemplo del libro: nombres en minúscula y permisos más restrictivos que 777. El grupo contables puede leer mediante los permisos de otros; la regla FTP restringe el acceso a las cuentas autorizadas.</p>
+                <pre><code>sudo mkdir /EJEMPLO_LOCAL
+                    sudo chmod 777 /EJEMPLO_LOCAL</code></pre>
                 <pre><code>ServerName &quot;EJEMPLO LOCAL&quot;
 ServerType standalone
 DefaultServer on
