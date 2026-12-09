@@ -583,36 +583,7 @@ PassivePorts 50000 50100
   &lt;/Limit&gt;
   AllowOverwrite on
 &lt;/Directory&gt;</code></pre>
-                <h3>C. Escenario EJEMPLO_NET</h3>
-                <pre><code>sudo mkdir -p /EJEMPLO_NET
-sudo chown adminftp:root /EJEMPLO_NET
-sudo chmod 755 /EJEMPLO_NET</code></pre>
-                <p>Como configuración alternativa al escenario local, sustituye sus bloques de acceso por los siguientes. Comprueba que existe la cuenta ftp y que no hay otro bloque Anonymous activo.</p>
-                <pre><code>ServerName &quot;EJEMPLO NET&quot;
-ServerType standalone
-DefaultServer on
-Port 21
-MaxClients 50
-DefaultRoot /EJEMPLO_NET
-RequireValidShell off
-Umask 022
-PassivePorts 50000 50100
-&lt;Limit LOGIN&gt;
-  AllowUser adminftp
-  DenyAll
-&lt;/Limit&gt;
-&lt;Anonymous /EJEMPLO_NET&gt;
-  User ftp
-  Group nogroup
-  UserAlias anonymous ftp
-  MaxClients 10
-  &lt;Limit LOGIN&gt;
-    AllowAll
-  &lt;/Limit&gt;
-  &lt;Limit WRITE&gt;
-    DenyAll
-  &lt;/Limit&gt;
-&lt;/Anonymous&gt;</code></pre>
+                
                 <h3>D. Validación y monitorización</h3>
                 <pre><code>sudo proftpd -t
 sudo systemctl restart proftpd
