@@ -586,7 +586,8 @@ PassivePorts 50000 50100
 &lt;/Directory&gt;</code></pre>
 
 <p>En donde:
-● ServerName: Es el texto mostrado a los clientes que se conectan al servidor.
+<ul>
+    <li>ServerName: Es el texto mostrado a los clientes que se conectan al servidor </li>
 ● ServerType: Indica si el servidor se ejecuta desde inetd o en modo standalone (independiente).
 Si va a ser un servidor dedicado que atienda un elevado número de conexiones,
 será conveniente seleccionar standalone.
@@ -614,7 +615,7 @@ lista booleana OR, por lo que no es necesario anteponer el operador OR. Estas di
 también permiten evaluar expresiones como expresiones regulares con el operador regex.
 ● AllowAll y DenyAll: Permite o deniega, respectivamente, el acceso a la sección.
 ● AllowOverwrite: Establece si los archivos pueden o no sobrescribirse (por defecto, los
-clientes ftp no pueden sobrescribir archivos existentes).</p>
+clientes ftp no pueden sobrescribir archivos existentes).</ul></p>
 
                 <h3>C. Escenario EJEMPLO_NET</h3>
                 <pre><code>sudo mkdir -p /EJEMPLO_NET
