@@ -584,6 +584,38 @@ PassivePorts 50000 50100
   &lt;/Limit&gt;
   AllowOverwrite on
 &lt;/Directory&gt;</code></pre>
+
+<p>En donde:
+● ServerName: Es el texto mostrado a los clientes que se conectan al servidor.
+● ServerType: Indica si el servidor se ejecuta desde inetd o en modo standalone (independiente).
+Si va a ser un servidor dedicado que atienda un elevado número de conexiones,
+será conveniente seleccionar standalone.
+● DefaultServer: Indica, en caso de habilitarse, que ante peticiones que llegan al servidor
+pero que no van a la dirección principal ni a la de un host virtual se tome la configuración
+del servidor como configuración de respaldo.
+● Port: Establece el número de puerto para conexiones de control.
+● Umask: Especifica la máscara de usuario que finalmente determina los permisos con los
+que se crean los ficheros y directorios. En escenarios en los que todos los usuarios deben
+tener control sobre los contenidos de los demás, se establece a 000 (por defecto es 022).
+● MaxInstances: Establece el número máximo de procesos secundarios (conexiones) que
+puede generar el proceso proftpd (se ignora con ServerType inetd).
+● User y Group: Establecen el UID y GID bajo los que se ejecutará ProFTPD. Por defecto,
+ProFTPD se ejecuta como usuario root, lo cual es altamente peligroso.
+● DefaultRoot: Indica el directorio bajo el cual se encerrará al cliente (será su directorio
+raíz).
+● RequireValidShell: Permite o deniega inicios de sesión para usuarios que no tienen un
+shell incluido en /etc/shells.
+● AllowUser y AllowGroup: Especifican los nombres de usuario y grupo que pueden acceder
+a la sección mediante expresiones lógicas formadas por un operador lógico (AND, OR)
+seguido de una lista de nombres separados por comas (“,”). Se admite que cada nombre
+del listado esté prefijado con el operador de negación “!”, indicándose así todos los no
+coincidentes con nombre. De forma predeterminada, AllowUser ya se evalúa como una
+lista booleana OR, por lo que no es necesario anteponer el operador OR. Estas directivas
+también permiten evaluar expresiones como expresiones regulares con el operador regex.
+● AllowAll y DenyAll: Permite o deniega, respectivamente, el acceso a la sección.
+● AllowOverwrite: Establece si los archivos pueden o no sobrescribirse (por defecto, los
+clientes ftp no pueden sobrescribir archivos existentes).</p>
+
                 <h3>C. Escenario EJEMPLO_NET</h3>
                 <pre><code>sudo mkdir -p /EJEMPLO_NET
 sudo chown adminftp:root /EJEMPLO_NET
