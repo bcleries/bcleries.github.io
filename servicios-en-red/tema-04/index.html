@@ -564,7 +564,10 @@ echo "Bienvenido al servidor FTP" | sudo tee /EJEMPLO_LOCAL/prueba.txt
 sudo chmod 666 /EJEMPLO_LOCAL/prueba.txt</code></pre>
                                         <p>Para configurar el servidor conforme a los requisitos de acceso indicados, se establecerán las
 siguientes directivas en el fichero de configuración /etc/proftpd/proftpd.conf:</p>
-                <pre><code>ServerName &quot;EJEMPLO LOCAL&quot;
+                <p>Comprueba que se conserva la directiva Include del fichero original. Añádela al principio si falta y si existe modules.conf; no la dupliques.</p>
+                <pre><code>Include /etc/proftpd/modules.conf
+
+ServerName &quot;EJEMPLO LOCAL&quot;
 ServerType standalone
 DefaultServer on
 Port 21
@@ -724,6 +727,45 @@ cat /etc/pam.d/proftpd</code></pre>
                     <li><strong>550 Permission denied:</strong> puede ser el resultado esperado para contables al escribir. Si afecta a usuarios autorizados, revisa los permisos UNIX y el bloque WRITE.</li>
                     <li><strong>425 o fallo al listar:</strong> revisa los puertos pasivos y el cortafuegos.</li>
                 </ul>
+                <h4>Errores 500 en LIST, RETR y TYPE después de iniciar sesión</h4>
+                <p>Si aparece 230 Usuario conectado y PWD funciona, pero LIST, RETR o TYPE devuelven 500 No entiendo, la autenticación funciona. Comprueba la carga de módulos; no es un error de contraseña ni necesariamente del modo pasivo.</p>
+                <pre><code>grep -n modules.conf /etc/proftpd/proftpd.conf
+ls -l /etc/proftpd/modules.conf
+cat /etc/proftpd/modules.conf
+proftpd -l</code></pre>
+                <p>Revisa mod_ls.c (listados), mod_xfer.c (transferencias y TYPE), mod_auth.c y mod_auth_unix.c (autenticación). El comando proftpd -l muestra los módulos compilados estáticamente, no todos los módulos dinámicos. Comprueba también las directivas LoadModule y los registros de arranque. Si falta la inclusión y el fichero existe, conserva o recupera esta línea al principio de proftpd.conf:</p>
+                <pre><code>Include /etc/proftpd/modules.conf</code></pre>
+                <h4>Error 550 al crear directorios con informatico1</h4>
+                <pre><code>ls -ld /EJEMPLO_LOCAL
+sudo chmod 777 /EJEMPLO_LOCAL
+sudo -u informatico1 touch /EJEMPLO_LOCAL/test.txt</code></pre>
+                <p>El permiso 777 se utiliza exclusivamente en este laboratorio aislado. Si touch funciona, el usuario puede escribir a nivel del sistema de archivos; revisa entonces las restricciones FTP. Conserva el bloque LOGIN que ya permite autenticarse y comprueba el bloque de escritura:</p>
+                <pre><code>&lt;Directory /EJEMPLO_LOCAL&gt;
+  &lt;Limit WRITE&gt;
+    AllowUser OR adminftp,informatico1,informatico2
+    DenyAll
+  &lt;/Limit&gt;
+  AllowOverwrite on
+&lt;/Directory&gt;</code></pre>
+                <p>Valida la configuración y reinicia el servicio:</p>
+                <pre><code>sudo proftpd -t
+sudo systemctl restart proftpd
+sudo systemctl status proftpd --no-pager
+ftp 127.0.0.1</code></pre>
+                <p>Identifícate como informatico1 y ejecuta dentro del cliente FTP:</p>
+                <pre><code>ls
+pwd
+get prueba.txt /tmp/prueba-ftp.txt
+mkdir prueba_informatico
+ls
+rmdir prueba_informatico
+bye</code></pre>
+                <p>Repite con contable1: debe poder listar y descargar, pero no crear directorios. Si persisten los errores, consulta:</p>
+                <pre><code>cat /etc/proftpd/proftpd.conf
+cat /etc/proftpd/modules.conf
+proftpd -l
+sudo journalctl -u proftpd -n 30 --no-pager</code></pre>
+                <p>La ausencia de módulos es una hipótesis de diagnóstico; la solución debe confirmarse mediante las pruebas anteriores.</p>
                 <p>Si persiste el error, detén el servicio y ejecuta ProFTPD en primer plano:</p>
                 <pre><code>sudo systemctl stop proftpd
 sudo proftpd -n -d 10</code></pre>
