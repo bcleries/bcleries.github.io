@@ -548,42 +548,156 @@ sudo cp /etc/proftpd/proftpd.conf /etc/proftpd/proftpd.conf.bak</code></pre>
                 <h3>B. Escenario EJEMPLO_LOCAL</h3>
                 <pre><code>sudo groupadd informaticos
 sudo groupadd contables
-sudo useradd -M -s /bin/false -g informaticos informatico1
-sudo useradd -M -s /bin/false -g informaticos informatico2
-sudo useradd -M -s /bin/false -g contables contable1
-sudo useradd -M -s /bin/false -g contables contable2
-sudo useradd -M -s /bin/false adminftp
+sudo useradd -M -d /EJEMPLO_LOCAL -s /bin/false -g informaticos informatico1
+sudo useradd -M -d /EJEMPLO_LOCAL -s /bin/false -g informaticos informatico2
+sudo useradd -M -d /EJEMPLO_LOCAL -s /bin/false -g contables contable1
+sudo useradd -M -d /EJEMPLO_LOCAL -s /bin/false -g contables contable2
+sudo useradd -M -d /EJEMPLO_LOCAL -s /bin/false adminftp
 sudo passwd adminftp
-# Repetir passwd para las demás cuentas
-sudo mkdir -p /EJEMPLO_LOCAL
-sudo chown adminftp:informaticos /EJEMPLO_LOCAL
-sudo chmod 2775 /EJEMPLO_LOCAL</code></pre>
-                <p>Adaptación del ejemplo del libro: nombres en minúscula y permisos más restrictivos que 777. El grupo contables puede leer mediante los permisos de otros; la regla FTP restringe el acceso a las cuentas autorizadas.</p>
-                <pre><code>sudo mkdir /EJEMPLO_LOCAL
-sudo chmod 777 /EJEMPLO_LOCAL</code></pre>
-                <pre><code>ServerName &quot;EJEMPLO LOCAL&quot;
+sudo passwd informatico1
+sudo passwd informatico2
+sudo passwd contable1
+sudo passwd contable2</code></pre>
+                <pre><code>sudo mkdir -p /EJEMPLO_LOCAL
+sudo chmod 777 /EJEMPLO_LOCAL
+echo "Bienvenido al servidor FTP" | sudo tee /EJEMPLO_LOCAL/prueba.txt
+sudo chmod 666 /EJEMPLO_LOCAL/prueba.txt</code></pre>
+                                        <p>Para configurar el servidor conforme a los requisitos de acceso indicados, se establecerán las
+siguientes directivas en el fichero de configuración /etc/proftpd/proftpd.conf:</p>
+                <p>Comprueba que se conserva la directiva Include del fichero original. Añádela al principio si falta y si existe modules.conf; no la dupliques.</p>
+                <pre><code>Include /etc/proftpd/modules.conf
+
+ServerName &quot;EJEMPLO LOCAL&quot;
 ServerType standalone
 DefaultServer on
 Port 21
+Umask 000
 MaxClients 50
+MaxInstances 50
+User proftpd
+Group nogroup
 DefaultRoot /EJEMPLO_LOCAL
 RequireValidShell off
-Umask 002
 PassivePorts 50000 50100
+&lt;IfModule mod_ctrls.c&gt;
+  ControlsEngine off
+&lt;/IfModule&gt;
 &lt;Limit LOGIN&gt;
-  AllowUser adminftp
-  AllowGroup OR informaticos,contables
+  AllowUser OR adminftp,informatico1,informatico2,contable1,contable2
   DenyAll
 &lt;/Limit&gt;
 &lt;Directory /EJEMPLO_LOCAL&gt;
   &lt;Limit WRITE&gt;
-    AllowUser adminftp
-    AllowGroup informaticos
+    AllowUser OR adminftp,informatico1,informatico2
     DenyAll
   &lt;/Limit&gt;
   AllowOverwrite on
 &lt;/Directory&gt;</code></pre>
-                
+
+<p>En donde:</p>
+<ul>
+    <li>ServerName: Es el texto mostrado a los clientes que se conectan al servidor </li>
+<li>ServerType: Indica si el servidor se ejecuta desde inetd o en modo standalone (independiente).
+Si va a ser un servidor dedicado que atienda un elevado número de conexiones,
+será conveniente seleccionar standalone.</li>
+<li>DefaultServer: Indica, en caso de habilitarse, que ante peticiones que llegan al servidor
+pero que no van a la dirección principal ni a la de un host virtual se tome la configuración
+del servidor como configuración de respaldo.</li>
+<li>Port: Establece el número de puerto para conexiones de control.</li>
+<li>Umask: Especifica la máscara de usuario que finalmente determina los permisos con los
+que se crean los ficheros y directorios. En escenarios en los que todos los usuarios deben
+tener control sobre los contenidos de los demás, se establece a 000 (por defecto es 022).</li>
+<li>MaxInstances: Establece el número máximo de procesos secundarios (conexiones) que
+puede generar el proceso proftpd (se ignora con ServerType inetd).</li>
+<li>User y Group: Establecen el UID y GID bajo los que se ejecutará ProFTPD. El proceso principal puede necesitar privilegios de root para abrir el puerto 21; las sesiones utilizan los privilegios correspondientes a cada cuenta.</li>
+<li>DefaultRoot: Indica el directorio bajo el cual se encerrará al cliente (será su directorio
+raíz).</li>
+<li>RequireValidShell: Permite o deniega inicios de sesión para usuarios que no tienen un
+shell incluido en /etc/shells.</li>
+<li>AllowUser y AllowGroup: Especifican los nombres de usuario y grupo que pueden acceder
+a la sección mediante expresiones lógicas formadas por un operador lógico (AND, OR)
+seguido de una lista de nombres separados por comas (“,”). Se admite que cada nombre
+del listado esté prefijado con el operador de negación “!”, indicándose así todos los no
+coincidentes con nombre. De forma predeterminada, AllowUser ya se evalúa como una
+lista booleana OR, por lo que no es necesario anteponer el operador OR. Estas directivas
+también permiten evaluar expresiones como expresiones regulares con el operador regex.</li>
+<li>AllowAll y DenyAll: Permite o deniega, respectivamente, el acceso a la sección.</li>
+<li>AllowOverwrite: Establece si los archivos pueden o no sobrescribirse (por defecto, los
+clientes ftp no pueden sobrescribir archivos existentes).</li></ul>
+
+                <h4>Comprobación de usuarios y grupos</h4>
+                <p>Si las cuentas ya existen, no vuelvas a crearlas. Ajusta su directorio personal y comprueba sus grupos y contraseñas:</p>
+                <pre><code>for u in informatico1 informatico2 contable1 contable2 adminftp; do
+  sudo usermod -d /EJEMPLO_LOCAL "$u"
+  getent passwd "$u"
+  id "$u"
+  sudo passwd -S "$u"
+done
+getent group informaticos contables</code></pre>
+                <p>El estado P indica contraseña asignada; L, bloqueada; NP, sin contraseña. Los miembros principales de un grupo pueden no aparecer en getent group; compruébalos con id. No utilices su para probar estas cuentas con /bin/false.</p>
+                <p>ControlsEngine off desactiva el socket de administración local, innecesario para esta práctica. Sustituye el bloque existente si lo hubiera. Los permisos 777 y Umask 000 se reservan para el laboratorio aislado.</p>
+                <h4>Prueba local del escenario EJEMPLO_LOCAL</h4>
+                <pre><code>sudo proftpd -t
+sudo systemctl restart proftpd
+sudo systemctl status proftpd --no-pager -l
+sudo ss -ltnp 'sport = :21'
+sudo apt install ftp -y
+ftp 127.0.0.1</code></pre>
+                <p>Introduce informatico1 y su contraseña. Tras recibir 230, ejecuta:</p>
+                <pre><code>ls
+pwd
+get prueba.txt /tmp/prueba-ftp.txt
+mkdir prueba_informatico
+rmdir prueba_informatico
+bye</code></pre>
+                <p>Repite con contable1: la lectura debe funcionar y mkdir debe devolver un error 550. Repite con adminftp: ambas operaciones deben funcionar. Comprueba también informatico2 y contable2.</p>
+                <table>
+                    <thead><tr><th>Usuario</th><th>Acceso</th><th>Lectura</th><th>Escritura</th></tr></thead>
+                    <tbody>
+                        <tr><td>adminftp</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+                        <tr><td>informatico1 / informatico2</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+                        <tr><td>contable1 / contable2</td><td>Sí</td><td>Sí</td><td>No</td></tr>
+                        <tr><td>Usuario no autorizado</td><td>No</td><td>No</td><td>No</td></tr>
+                    </tbody>
+                </table>
+                <h4>Conexión desde FileZilla</h4>
+                <p>Conecta ambas máquinas a la misma red interna. Por ejemplo, Ubuntu Server 172.16.0.9/24 y Windows 11 172.16.0.10/24. Comprueba la IP real con ip -br a y desde PowerShell ejecuta:</p>
+                <pre><code>Test-NetConnection 172.16.0.9 -Port 21</code></pre>
+                <p>En Archivo → Gestor de sitios → Nuevo sitio, selecciona FTP, servidor 172.16.0.9 (o la IP real), puerto 21, acceso Normal, usuario y contraseña de la cuenta creada y modo pasivo. Selecciona FTP plano únicamente en la red aislada. Prueba subir, descargar, crear carpetas y eliminar archivos de prueba según la tabla.</p>
+                <pre><code>sudo ufw allow from 172.16.0.0/24 to any port 21 proto tcp
+sudo ufw allow from 172.16.0.0/24 to any port 50000:50100 proto tcp
+sudo ufw status</code></pre>
+                <p>Aplica estas reglas si UFW está activo y adapta la subred a tu laboratorio.</p>
+                <h3>C. Escenario EJEMPLO_NET</h3>
+                <pre><code>sudo mkdir -p /EJEMPLO_NET
+sudo chown adminftp:root /EJEMPLO_NET
+sudo chmod 755 /EJEMPLO_NET</code></pre>
+                <p>Como configuración alternativa al escenario local, sustituye sus bloques de acceso por los siguientes. Comprueba que existe la cuenta ftp y que no hay otro bloque Anonymous activo. Cambia también el directorio personal de adminftp con sudo usermod -d /EJEMPLO_NET adminftp; al volver al escenario local, restablece /EJEMPLO_LOCAL. Elimina el bloque Directory del escenario anterior.</p>
+                <pre><code>ServerName &quot;EJEMPLO NET&quot;
+ServerType standalone
+DefaultServer on
+Port 21
+MaxClients 50
+DefaultRoot /EJEMPLO_NET
+RequireValidShell off
+Umask 022
+PassivePorts 50000 50100
+&lt;Limit LOGIN&gt;
+  AllowUser adminftp
+  DenyAll
+&lt;/Limit&gt;
+&lt;Anonymous /EJEMPLO_NET&gt;
+  User ftp
+  Group nogroup
+  UserAlias anonymous ftp
+  MaxClients 10
+  &lt;Limit LOGIN&gt;
+    AllowAll
+  &lt;/Limit&gt;
+  &lt;Limit WRITE&gt;
+    DenyAll
+  &lt;/Limit&gt;
+&lt;/Anonymous&gt;</code></pre>
                 <h3>D. Validación y monitorización</h3>
                 <pre><code>sudo proftpd -t
 sudo systemctl restart proftpd
@@ -594,13 +708,69 @@ ftptop
 sudo journalctl -u proftpd</code></pre>
                 <figure class="figura" id="figura-4-18">
                     <img src="Figura4.18.png" alt="Salida de los comandos ftpwho y ftptop." loading="lazy" style="max-width: 100%; height: auto;">
-                    <figcaption>Figura 4.18. Salida de los comandos ftpwho y ftptop act.</figcaption>
+                    <figcaption>Figura 4.18. Salida de los comandos ftpwho y ftptop.</figcaption>
                 </figure>
 
                 <p>Si UFW está activo, permite TCP 21 y TCP 50000:50100 desde la red de laboratorio. Las directivas TransferLog, SystemLog y ExtendedLog permiten registrar transferencias y actividad.</p>
                 <pre><code>TransferLog /var/log/proftpd/xferlog
 SystemLog /var/log/proftpd/proftpd.log</code></pre>
                 <p>Comprueba con cada cuenta que las operaciones permitidas funcionan y las prohibidas fallan. Si se utiliza PAM, revisa sus restricciones de shell y autenticación.</p>
+                <h3>E. Resolución de errores</h3>
+                <pre><code>sudo journalctl -u proftpd -n 50 --no-pager
+sudo tail -n 30 /var/log/proftpd/proftpd.log
+sudo grep -RnE 'Limit LOGIN|AllowUser|AllowGroup|DenyAll|Order|ControlsEngine' /etc/proftpd/
+cat /etc/pam.d/proftpd</code></pre>
+                <ul>
+                    <li><strong>unable to bind to local socket (mod_ctrls):</strong> comprueba ControlsEngine off. Si el servicio está activo, este aviso no implica necesariamente un fallo del FTP.</li>
+                    <li><strong>530 Login incorrecto / Limit access denies login:</strong> revisa el bloque LOGIN, los usuarios autorizados, las contraseñas y posibles reglas duplicadas. No añadas Order deny,allow como solución automática: en las pruebas anteriores apareció un error 421.</li>
+                    <li><strong>421 Service not available:</strong> el servidor cierra la conexión antes de autenticar. Consulta los registros inmediatamente después del intento. En una VM aislada, puedes comentar temporalmente el bloque LOGIN para diagnosticar el problema; restáuralo antes de volver a conectar la máquina a otras redes.</li>
+                    <li><strong>550 Permission denied:</strong> puede ser el resultado esperado para contables al escribir. Si afecta a usuarios autorizados, revisa los permisos UNIX y el bloque WRITE.</li>
+                    <li><strong>425 o fallo al listar:</strong> revisa los puertos pasivos y el cortafuegos.</li>
+                </ul>
+                <h4>Errores 500 en LIST, RETR y TYPE después de iniciar sesión</h4>
+                <p>Si aparece 230 Usuario conectado y PWD funciona, pero LIST, RETR o TYPE devuelven 500 No entiendo, la autenticación funciona. Comprueba la carga de módulos; no es un error de contraseña ni necesariamente del modo pasivo.</p>
+                <pre><code>grep -n modules.conf /etc/proftpd/proftpd.conf
+ls -l /etc/proftpd/modules.conf
+cat /etc/proftpd/modules.conf
+proftpd -l</code></pre>
+                <p>Revisa mod_ls.c (listados), mod_xfer.c (transferencias y TYPE), mod_auth.c y mod_auth_unix.c (autenticación). El comando proftpd -l muestra los módulos compilados estáticamente, no todos los módulos dinámicos. Comprueba también las directivas LoadModule y los registros de arranque. Si falta la inclusión y el fichero existe, conserva o recupera esta línea al principio de proftpd.conf:</p>
+                <pre><code>Include /etc/proftpd/modules.conf</code></pre>
+                <h4>Error 550 al crear directorios con informatico1</h4>
+                <pre><code>ls -ld /EJEMPLO_LOCAL
+sudo chmod 777 /EJEMPLO_LOCAL
+sudo -u informatico1 touch /EJEMPLO_LOCAL/test.txt</code></pre>
+                <p>El permiso 777 se utiliza exclusivamente en este laboratorio aislado. Si touch funciona, el usuario puede escribir a nivel del sistema de archivos; revisa entonces las restricciones FTP. Conserva el bloque LOGIN que ya permite autenticarse y comprueba el bloque de escritura:</p>
+                <pre><code>&lt;Directory /EJEMPLO_LOCAL&gt;
+  &lt;Limit WRITE&gt;
+    AllowUser OR adminftp,informatico1,informatico2
+    DenyAll
+  &lt;/Limit&gt;
+  AllowOverwrite on
+&lt;/Directory&gt;</code></pre>
+                <p>Valida la configuración y reinicia el servicio:</p>
+                <pre><code>sudo proftpd -t
+sudo systemctl restart proftpd
+sudo systemctl status proftpd --no-pager
+ftp 127.0.0.1</code></pre>
+                <p>Identifícate como informatico1 y ejecuta dentro del cliente FTP:</p>
+                <pre><code>ls
+pwd
+get prueba.txt /tmp/prueba-ftp.txt
+mkdir prueba_informatico
+ls
+rmdir prueba_informatico
+bye</code></pre>
+                <p>Repite con contable1: debe poder listar y descargar, pero no crear directorios. Si persisten los errores, consulta:</p>
+                <pre><code>cat /etc/proftpd/proftpd.conf
+cat /etc/proftpd/modules.conf
+proftpd -l
+sudo journalctl -u proftpd -n 30 --no-pager</code></pre>
+                <p>La ausencia de módulos es una hipótesis de diagnóstico; la solución debe confirmarse mediante las pruebas anteriores.</p>
+                <p>Si persiste el error, detén el servicio y ejecuta ProFTPD en primer plano:</p>
+                <pre><code>sudo systemctl stop proftpd
+sudo proftpd -n -d 10</code></pre>
+                <p>Desde otra terminal ejecuta ftp 127.0.0.1 y observa los mensajes. Finaliza la depuración con Ctrl+C y vuelve a iniciar el servicio:</p>
+                <pre><code>sudo systemctl start proftpd</code></pre>
             </section>
 
             <section id="resumen">
