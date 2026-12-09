@@ -554,10 +554,7 @@ sudo useradd -M -s /bin/false -g contables contable1
 sudo useradd -M -s /bin/false -g contables contable2
 sudo useradd -M -s /bin/false adminftp
 sudo passwd adminftp
-# Repetir passwd para las demás cuentas
-sudo mkdir -p /EJEMPLO_LOCAL
-sudo chmod 777 /EJEMPLO_LOCAL</code></pre>
-                <p>Adaptación del ejemplo del libro: nombres en minúscula y permisos más restrictivos que 777. El grupo contables puede leer mediante los permisos de otros; la regla FTP restringe el acceso a las cuentas autorizadas.</p>
+# Repetir passwd para las demás cuentas</code></pre>
                 <pre><code>sudo mkdir /EJEMPLO_LOCAL
                     sudo chmod 777 /EJEMPLO_LOCAL</code></pre>
                 <pre><code>ServerName &quot;EJEMPLO LOCAL&quot;
