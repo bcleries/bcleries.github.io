@@ -563,10 +563,13 @@ siguientes directivas en el fichero de configuración /etc/proftpd/proftpd.conf:
 ServerType standalone
 DefaultServer on
 Port 21
+Umask 000
 MaxClients 50
+MaxInstances 50
+User proftpd
+Group nogroup
 DefaultRoot /EJEMPLO_LOCAL
 RequireValidShell off
-Umask 002
 PassivePorts 50000 50100
 &lt;Limit LOGIN&gt;
   AllowUser adminftp
