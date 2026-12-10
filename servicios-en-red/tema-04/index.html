@@ -653,12 +653,12 @@ bye</code></pre>
 <p>Aquí vemos que sí podemos hacer ls y pwd, pero no crear carpetas, mover ficheros...</p>
 
 <p>Por tanto, vamos a hacer los siguientes pasos:</p>
-<pre><code>sudo nano /etc/apparmor.d/local/usr.sbin.proftpd</pre></code>
+<pre><code>sudo nano /etc/apparmor.d/proftpd</pre></code>
 <p>Añadimos estas dos líneas antes del corchete final:</p>
 <pre><code>/EJEMPLO_LOCAL/ rw,
 /EJEMPLO_LOCAL/** rw,</code></pre>
 <p>Recargamos AppArmor con el siguiente comando:</p>
-<pre><code>sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.proftpd</code></pre>
+<pre><code>sudo apparmor_parser -r /etc/apparmor.d/proftpd</code></pre>
 <p>Y volvemos a reiniciar ProFTPD</p>
 <pre><code>sudo systemctl restart proftpd</code></pre>
 <p>Si nos volvemos a conectar a FTP y hacemos lo siguiente:</p>
