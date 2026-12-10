@@ -650,6 +650,13 @@ get prueba.txt /tmp/prueba-ftp.txt
 mkdir prueba_informatico
 rmdir prueba_informatico
 bye</code></pre>
+<p>Aquí vemos que sí podemos hacer ls y pwd, pero no crear carpetas, mover ficheros...</p>
+
+<p>Por tanto, vamos a hacer los siguientes pasos:</p>
+<pre><code>sudo nano /etc/apparmor.d/local/usr.sbin.proftpd</pre></code>
+<p>Añadimos estas dos líneas antes del corchete final:</p>
+<pre><code>/EJEMPLO_LOCAL/ rw,
+/EJEMPLO_LOCAL/** rw,</code></pre>
                 <p>Repite con contable1: la lectura debe funcionar y mkdir debe devolver un error 550. Repite con adminftp: ambas operaciones deben funcionar. Comprueba también informatico2 y contable2.</p>
                 <table>
                     <thead><tr><th>Usuario</th><th>Acceso</th><th>Lectura</th><th>Escritura</th></tr></thead>
