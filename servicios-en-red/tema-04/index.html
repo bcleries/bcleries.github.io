@@ -657,6 +657,30 @@ bye</code></pre>
 <p>Añadimos estas dos líneas antes del corchete final:</p>
 <pre><code>/EJEMPLO_LOCAL/ rw,
 /EJEMPLO_LOCAL/** rw,</code></pre>
+<p>Recargamos AppArmor con el siguiente comando:</p>
+<pre><code>sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.proftpd</code></pre>
+<p>Y volvemos a reiniciar ProFTPD</p>
+<pre><code>sudo systemctl restart proftpd</code></pre>
+<p>Si nos volvemos a conectar a FTP y hacemos lo siguiente:</p>
+<pre><code>mkdir prueba_informatico
+ls
+rmdir prueba_informatico</code></pre>
+<p>Debería aparecer algo como esto:</p>
+<pre><code>ftp> mkdir prueba_informatico
+
+257 "/prueba_informatico" created
+
+ftp> ls
+
+150 Opening ASCII mode data connection
+
+drwxrwxrwx prueba_informatico
+
+226 Transfer complete
+
+ftp> rmdir prueba_informatico
+
+250 RMD command successful</code></pre>
                 <p>Repite con contable1: la lectura debe funcionar y mkdir debe devolver un error 550. Repite con adminftp: ambas operaciones deben funcionar. Comprueba también informatico2 y contable2.</p>
                 <table>
                     <thead><tr><th>Usuario</th><th>Acceso</th><th>Lectura</th><th>Escritura</th></tr></thead>
